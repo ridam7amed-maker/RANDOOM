@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سحب الأرقام الذكي - عشوائي بدون تكرار</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', sans-serif;
+    }
+
+    .pop-effect {
+      animation: pop 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    @keyframes pop {
+      0% {
+        transform: scale(0.4);
+        opacity: 0;
+      }
+      70% {
+        transform: scale(1.08);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    textarea::-webkit-scrollbar {
+      width: 6px;
+    }
+    textarea::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 8px;
+    }
+    textarea::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 8px;
+    }
+    textarea::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4 font-cairo text-slate-800">
+
+  <main class="bg-white w-full max-w-md rounded-3xl shadow-xl shadow-slate-200/70 border border-slate-200/60 p-6 sm:p-8 transition-all">
+    <header class="text-center mb-6">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-50 text-blue-600 text-3xl mb-3 shadow-sm border border-blue-100">
+        🎲
+      </div>
+      <h1 class="text-2xl font-black text-slate-800 tracking-tight">سحب الأرقام الذكي</h1>
+      <p class="text-sm text-slate-500 mt-1">سحب عشوائي بدون تكرار مع نسخ تلقائي للحافظة</p>
+    </header>
+
+    <div class="flex items-center justify-between bg-blue-50 border border-blue-100 text-blue-700 px-4 py-3 rounded-2xl mb-4">
+      <span class="font-bold text-sm flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block animate-pulse"></span>
+        الأرقام المتاحة للسحب:
+      </span>
+      <span id="totalNum" class="text-lg font-black bg-white text-blue-700 px-3 py-0.5 rounded-xl shadow-sm border border-blue-100 min-w-[3rem] text-center">
+        0
+      </span>
+    </div>
+
+    <div class="mb-5">
+      <label for="numbersInput" class="block text-xs font-bold text-slate-600 mb-2">
+        أدخل الأرقام (كل رقم في سطر أو مفصولة بفاصلة):
+      </label>
+      <textarea
+        id="numbersInput"
+        oninput="handleInputChange()"
+        placeholder="مثال:&#10;101, 102, 103&#10;أو كل رقم في سطر..."
+        class="w-full h-32 p-3.5 text-sm bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all resize-none placeholder:text-slate-400"
+      ></textarea>
+    </div>
+
+    <div class="flex flex-col gap-3">
+      <button
+        id="drawBtn"
+        onclick="pickAndCopy()"
+        disabled
+        class="w-full py-3.5 px-5 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed disabled:active:scale-100 text-white font-bold text-base rounded-2xl shadow-lg shadow-blue-600/20 disabled:shadow-none transition-all flex items-center justify-center gap-2"
+      >
+        <span>اسحب الرقم وانسخه</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+          <path d="M8 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" />
+          <path d="M6 3a2 2 0 00-2 2v11a2 2 0 002 2h8a2 2 0 002-2V5a2 2 0 00-2-2 3 3 0 01-3 3H9a3 3 0 01-3-3z" />
+        </svg>
+      </button>
+
+      <button
+        id="modeToggleBtn"
+        type="button"
+        onclick="toggleDrawMode()"
+        aria-pressed="false"
+        class="w-full py-3 px-4 bg-emerald-50 hover:bg-emerald-100 active:scale-[0.98] text-emerald-800 border border-emerald-200 font-bold text-sm rounded-2xl transition-all flex items-center justify-between gap-3"
+      >
+        <span class="flex items-center gap-2">
+          <span id="modeIcon" class="text-lg leading-none" aria-hidden="true">🔓</span>
+          <span id="modeLabel">مفتوح: سحب عشوائي</span>
+        </span>
+        <span id="modeTrack" class="w-11 h-6 bg-emerald-500 rounded-full p-0.5 flex items-center justify-start transition-all duration-200">
+          <span class="w-5 h-5 bg-white rounded-full shadow-sm"></span>
+        </span>
+      </button>
+
+      <button
+        id="loopToggleBtn"
+        type="button"
+        onclick="toggleLoopMode()"
+        aria-pressed="false"
+        class="w-full py-3 px-4 bg-emerald-50 hover:bg-emerald-100 active:scale-[0.98] text-emerald-800 border border-emerald-200 font-bold text-sm rounded-2xl transition-all flex items-center justify-between gap-3"
+      >
+        <span class="flex items-center gap-2">
+          <span id="loopIcon" class="text-lg leading-none" aria-hidden="true">🔁</span>
+          <span id="loopLabel">مفتوح: يعيد من الأول</span>
+        </span>
+        <span id="loopTrack" class="w-11 h-6 bg-emerald-500 rounded-full p-0.5 flex items-center justify-start transition-all duration-200">
+          <span class="w-5 h-5 bg-white rounded-full shadow-sm"></span>
+        </span>
+      </button>
+
+      <button
+        type="button"
+        onclick="resetApp()"
+        class="w-full py-3 px-5 bg-slate-100 hover:bg-red-50 hover:text-red-600 hover:border-red-200 active:scale-[0.98] text-slate-600 border border-slate-200 font-bold text-sm rounded-2xl transition-all flex items-center justify-center gap-2"
+      >
+        <span>إعادة ضبط وتصفير</span>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+          <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" />
+        </svg>
+      </button>
+    </div>
+
+    <section class="mt-6 p-6 bg-slate-50 border-2 border-blue-500 rounded-2xl text-center shadow-inner relative overflow-hidden">
+      <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block mb-1">الرقم المسحوب</span>
+      <span id="result" class="block text-4xl sm:text-5xl font-black text-blue-600 min-h-[3.5rem] leading-tight break-all select-all">
+        —
+      </span>
+    </section>
+
+    <div id="status" class="text-center mt-4 text-sm font-bold min-h-[1.5rem] transition-colors"></div>
+  </main>
+
+  <script>
+    let available = [];
+    let isDirty = true;
+    let isSequentialMode = false;
+    let repeatOnFinish = true;
+    let hasStarted = false;
+
+    function updateModeButtonUI() {
+      const btn = document.getElementById("modeToggleBtn");
+      const icon = document.getElementById("modeIcon");
+      const label = document.getElementById("modeLabel");
+      const track = document.getElementById("modeTrack");
+
+      btn.setAttribute("aria-pressed", String(isSequentialMode));
+
+      if (isSequentialMode) {
+        btn.className = "w-full py-3 px-4 bg-amber-50 hover:bg-amber-100 active:scale-[0.98] text-amber-800 border border-amber-300 font-bold text-sm rounded-2xl transition-all flex items-center justify-between gap-3";
+        icon.textContent = "🔒";
+        label.textContent = "مقفول: سحب بالترتيب";
+        track.className = "w-11 h-6 bg-amber-500 rounded-full p-0.5 flex items-center justify-end transition-all duration-200";
+      } else {
+        btn.className = "w-full py-3 px-4 bg-emerald-50 hover:bg-emerald-100 active:scale-[0.98] text-emerald-800 border border-emerald-200 font-bold text-sm rounded-2xl transition-all flex items-center justify-between gap-3";
+        icon.textContent = "🔓";
+        label.textContent = "مفتوح: سحب عشوائي";
+        track.className = "w-11 h-6 bg-emerald-500 rounded-full p-0.5 flex items-center justify-start transition-all duration-200";
+      }
+    }
+
+    function toggleDrawMode() {
+      isSequentialMode = !isSequentialMode;
+      updateModeButtonUI();
+
+      const statusDisplay = document.getElementById("status");
+      if (isSequentialMode) {
+        statusDisplay.textContent = "🔒 تم القفل: السحب الآن بالترتيب";
+        statusDisplay.className = "text-center mt-4 text-sm font-bold min-h-[1.5rem] text-amber-600";
+      } else {
+        statusDisplay.textContent = "🔓 تم الفتح: السحب الآن عشوائي";
+        statusDisplay.className = "text-center mt-4 text-sm font-bold min-h-[1.5rem] text-emerald-600";
+      }
+    }
+
+    function toggleLoopMode() {
+      repeatOnFinish = !repeatOnFinish;
+      updateLoopButtonUI();
+
+      const statusDisplay = document.getElementById("status");
+      const drawBtn = document.getElementById("drawBtn");
+      const sourceList = parseInputNumbers();
+
+      if (repeatOnFinish) {
+        statusDisplay.textContent = "🔁 تم الفتح: ستعيد الأرقام من الأول تلقائياً عند الانتهاء";
+        statusDisplay.className = "text-center mt-4 text-sm font-bold min-h-[1.5rem] text-emerald-600";
+        if (sourceList.length > 0) {
+          drawBtn.disabled = false;
+        }
+      } else {
+        statusDisplay.textContent = "🔒 تم القفل: سيتوقف السحب عند انتهاء القائمة";
+        statusDisplay.className = "text-center mt-4 text-sm font-bold min-h-[1.5rem] text-amber-600";
+        if (hasStarted && available.length === 0) {
+          drawBtn.disabled = true;
+        }
+      }
+    }
+
+    function updateLoopButtonUI() {
+      const btn = document.getElementById("loopToggleBtn");
+      const icon = document.getElementById("loopIcon");
+      const label = document.getElementById("loopLabel");
+      const track = document.getElementById("loopTrack");
+
+      btn.setAttribute("aria-pressed", String(!repeatOnFinish));
+
+      if (repeatOnFinish) {
+        btn.className = "w-full py-3 px-4 bg-emerald-50 hover:bg-emerald-100 active:scale-[0.98] text-emerald-800 border border-emerald-200 font-bold text-sm rounded-2xl transition-all flex items-center justify-between gap-3";
+        icon.textContent = "🔁";
+        label.textContent = "مفتوح: يعيد من الأول";
+        track.className = "w-11 h-6 bg-emerald-500 rounded-full p-0.5 flex items-center justify-start transition-all duration-200";
+      } else {
+        btn.className = "w-full py-3 px-4 bg-amber-50 hover:bg-amber-100 active:scale-[0.98] text-amber-800 border border-amber-300 font-bold text-sm rounded-2xl transition-all flex items-center justify-between gap-3";
+        icon.textContent = "🔒";
+        label.textContent = "مقفول: يقف عند الانتهاء";
+        track.className = "w-11 h-6 bg-amber-500 rounded-full p-0.5 flex items-center justify-end transition-all duration-200";
+      }
+    }
+
+    function parseInputNumbers() {
+      const input = document.getElementById("numbersInput").value;
+      return input
+        .split(/[\n,،]+/)
+        .map(item => item.trim())
+        .filter(Boolean);
+    }
+
+    function handleInputChange() {
+      const parsed = parseInputNumbers();
+      available = [...parsed];
+      isDirty = false;
+      hasStarted = false;
+
+      const totalNumEl = document.getElementById("totalNum");
+      const drawBtn = document.getElementById("drawBtn");
+      const statusDisplay = document.getElementById("status");
+
+      totalNumEl.textContent = available.length;
+
+      if (available.length > 0) {
+        drawBtn.disabled = false;
+        statusDisplay.textContent = "";
+      } else {
+        drawBtn.disabled = true;
+      }
+    }
+
+    function secureCopy(text) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed";
+      textArea.style.left = "-9999px";
+      textArea.style.top = "0";
+      textArea.setAttribute("readonly", "");
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand("copy");
+      } catch (err) {
+        console.error("تعذر النسخ إلى الحافظة:", err);
+      }
+      document.body.removeChild(textArea);
+    }
+
+    function pickAndCopy() {
+      const resultDisplay = document.getElementById("result");
+      const statusDisplay = document.getElementById("status");
+      const drawBtn = document.getElementById("drawBtn");
+      const totalNumEl = document.getElementById("totalNum");
+      const sourceList = parseInputNumbers();
+
+      if (sourceList.length === 0) {
+        available = [];
+        totalNumEl.textContent = "0";
+        statusDisplay.textContent = "⚠️ يرجى إدخال أرقام أولاً";
+        statusDisplay.className = "text-center mt-4 text-sm font-bold min-h-[1.5rem] text-amber-600";
+        drawBtn.disabled = true;
+        return;
+      }
+
+      let restarted = false;
+
+      if (isDirty || !hasStarted) {
+        available = [...sourceList];
+        isDirty = false;
+      } else if (available.length === 0) {
+        if (!repeatOnFinish) {
+          statusDisplay.textContent = "❌ انتهت القائمة وتم إيقاف السحب";
+          statusDisplay.className = "text-center mt-4 text-sm font-bold min-h-[1.5rem] text-red-600";
+          drawBtn.disabled = true;
+          return;
+        }
+        available = [...sourceList];
+        restarted = true;
+      }
+
+      hasStarted = true;
+
+      const drawIndex = isSequentialMode ? 0 : Math.floor(Math.random() * available.length);
+      const picked = available.splice(drawIndex, 1)[0];
+
+      resultDisplay.textContent = picked;
+      resultDisplay.classList.remove("pop-effect");
+      void resultDisplay.offsetWidth;
+      resultDisplay.classList.add("pop-effect");
+
+      secureCopy(picked);
+
+      totalNumEl.textContent = available.length;
+      const modeText = isSequentialMode ? "بالترتيب" : "عشوائي";
+
+      if (available.length === 0) {
+        if (repeatOnFinish) {
+          statusDisplay.textContent = `✅ تم النسخ (${modeText}) — انتهت الدورة، السحبة القادمة تعيد من الأول`;
+          statusDisplay.className = "text-center mt-4 text-sm font-bold min-h-[1.5rem] text-blue-600";
+          drawBtn.disabled = false;
+        } else {
+          statusDisplay.textContent = `❌ تم النسخ (${modeText}) — انتهت القائمة وتوقف السحب`;
+          statusDisplay.className = "text-center mt-4 text-sm font-bold min-h-[1.5rem] text-red-600";
+          drawBtn.disabled = true;
+        }
+      } else {
+        const prefix = restarted ? "🔁 أعيدت من الأول! " : "";
+        statusDisplay.textContent = `${prefix}✅ تم النسخ (${modeText})! متبقي ${available.length} رقم`;
+        statusDisplay.className = "text-center mt-4 text-sm font-bold min-h-[1.5rem] text-blue-600";
+      }
+    }
+
+    function resetApp() {
+      available = [];
+      isDirty = true;
+      hasStarted = false;
+
+      document.getElementById("numbersInput").value = "";
+      document.getElementById("result").textContent = "—";
+      document.getElementById("totalNum").textContent = "0";
+      document.getElementById("drawBtn").disabled = true;
+
+      const statusDisplay = document.getElementById("status");
+      statusDisplay.textContent = "تم التصفير بنجاح";
+      statusDisplay.className = "text-center mt-4 text-sm font-bold min-h-[1.5rem] text-slate-500";
+
+      setTimeout(() => {
+        if (statusDisplay.textContent === "تم التصفير بنجاح") {
+          statusDisplay.textContent = "";
+        }
+      }, 2000);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      updateModeButtonUI();
+      updateLoopButtonUI();
+      handleInputChange();
+    });
+  </script>
+</body>
+</html>
